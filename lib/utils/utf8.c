@@ -93,13 +93,21 @@ char *utf8_trunc(char *utf8_str)
 
 char *utf8_lcpy(char *dst, const char *src, size_t n)
 {
-	if (n > 0) {
-		strncpy(dst, src, n - 1);
-		dst[n - 1] = '\0';
+	size_t len;
 
-		if (n != 1) {
-			utf8_trunc(dst);
-		}
+	if (n == 0U) {
+		return dst;
+	}
+
+	len = strnlen(src, n);
+
+	if (len < n) {
+		/* src fits in dst, including its NULL terminator */
+		(void)memcpy(dst, src, len + 1U);
+	} else {
+		(void)memcpy(dst, src, n - 1U);
+		dst[n - 1U] = '\0';
+		utf8_trunc(dst);
 	}
 
 	return dst;
