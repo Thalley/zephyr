@@ -1238,6 +1238,15 @@ static bool sync_base_subgroup_bis_index_cb(const struct bt_bap_base_subgroup_bi
 		return true;
 	}
 
+	/* Clear the bit so that each selected BIS is only processed once */
+	data->sync_indexes_bitfield &= ~BT_ISO_BIS_INDEX_BIT(bis->index);
+
+	if (data->stream_count >= ARRAY_SIZE(data->codec_cfgs)) {
+		LOG_DBG("Could only store %u streams", data->stream_count);
+
+		return false;
+	}
+
 	codec_cfg = &data->codec_cfgs[data->stream_count];
 
 	memcpy(codec_cfg, data->subgroup_codec_cfg, sizeof(struct bt_audio_codec_cfg));
