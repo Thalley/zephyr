@@ -168,6 +168,47 @@ ZTEST_F(bap_base_test_suite, test_base_get_base_from_ad_inval_param_uuid)
 	zassert_is_null(base);
 }
 
+ZTEST_F(bap_base_test_suite, test_base_get_base_from_ad_inval_dup_bis_index)
+{
+	const struct bt_bap_base *base;
+
+	/* Modify the BASE data to use the BIS index of subgroup 1 in subgroup 2 as well */
+	fixture->valid_base_data[67] = 0x01;
+
+	base = bt_bap_base_get_base_from_ad(&fixture->valid_base_ad);
+
+	zassert_is_null(base);
+}
+
+ZTEST_F(bap_base_test_suite, test_base_get_base_from_ad_inval_dup_bis_index_in_subgroup)
+{
+	uint8_t base_data[] = {
+		0x51U, 0x18U,                      /* uuid */
+		0x40U, 0x9CU, 0x00U,               /* pd */
+		0x01U,                             /* subgroup count */
+		0x02U,                             /* Subgroup 1: bis count */
+		0x06U, 0x00U, 0x00U, 0x00U, 0x00U, /* LC3 codec_id */
+		0x00U,                             /* cc length */
+		0x00U,                             /* meta length */
+		0x01U,                             /* bis index */
+		0x00U,                             /* bis cc length */
+		0x02U,                             /* bis index */
+		0x00U,                             /* bis cc length */
+	};
+	const struct bt_data ad = {
+		.type = 0x16U, /* service data */
+		.data_len = sizeof(base_data),
+		.data = base_data,
+	};
+
+	zassert_not_null(bt_bap_base_get_base_from_ad(&ad));
+
+	/* Modify the BASE data to use the same BIS index twice in the subgroup */
+	base_data[16] = 0x01;
+
+	zassert_is_null(bt_bap_base_get_base_from_ad(&ad));
+}
+
 ZTEST_F(bap_base_test_suite, test_base_get_size)
 {
 	const struct bt_bap_base *base = bt_bap_base_get_base_from_ad(&fixture->valid_base_ad);
@@ -301,6 +342,21 @@ ZTEST_F(bap_base_test_suite, test_base_foreach_subgroup_inval_param_null_cb)
 	zassert_not_null(base);
 
 	ret = bt_bap_base_foreach_subgroup(base, NULL, NULL);
+	zassert_equal(ret, -EINVAL, "Unexpected return value: %d", ret);
+}
+
+ZTEST_F(bap_base_test_suite, test_base_foreach_subgroup_inval_dup_bis_index)
+{
+	const struct bt_bap_base *base = bt_bap_base_get_base_from_ad(&fixture->valid_base_ad);
+	size_t count = 0U;
+	int ret;
+
+	zassert_not_null(base);
+
+	/* Modify the BASE data to use the BIS index of subgroup 1 in subgroup 2 as well */
+	fixture->valid_base_data[67] = 0x01;
+
+	ret = bt_bap_base_foreach_subgroup(base, test_base_foreach_subgroup_cb, &count);
 	zassert_equal(ret, -EINVAL, "Unexpected return value: %d", ret);
 }
 
